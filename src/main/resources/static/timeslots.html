@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Manage TimeSlots</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Base Styles - Consistent with other admin pages */
+body { 
+    font-family: 'Poppins', sans-serif; 
+    background: linear-gradient(135deg, #e0f7fa, #c0e0fa); 
+    margin:0; 
+    padding:20px; 
+    display:flex; 
+    justify-content:center; 
+    align-items:flex-start; 
+    min-height:100vh; 
+}
+.container { 
+    width:100%; 
+    max-width:900px; 
+    background:#fff; 
+    padding:30px; 
+    border-radius:12px; 
+    box-shadow:0 4px 20px rgba(0,0,0,0.08); 
+}
+h2 { 
+    color:#2c3e50; 
+    text-align:center; 
+    margin-bottom:25px; 
+    font-weight:600; 
+}
+form { 
+    display:flex; 
+    flex-wrap:wrap; 
+    justify-content:center; 
+    gap:15px; 
+    margin-bottom:30px; 
+    background:#f8f9fa; 
+    padding:25px; 
+    border-radius:8px; 
+    border:1px solid #e0e0e0; 
+}
+.form-group {
+    display: flex;
+    flex-direction: column;
+    flex: 1; 
+    min-width: 200px;
+}
+input[type="text"], input[type="time"], select {
+    flex-grow: 1;
+    padding: 12px; 
+    border: 1px solid #ccc; 
+    border-radius: 8px; 
+    font-size: 1rem; 
+    transition: border-color 0.3s ease; 
+}
+input:focus, select:focus { 
+    outline: none; 
+    border-color: #007bff; 
+    box-shadow: 0 0 5px rgba(0,123,255,0.25);
+}
+button[type="submit"] { 
+    padding: 12px 25px; 
+    border: none; 
+    border-radius: 8px; 
+    cursor: pointer; 
+    background: #007bff; 
+    color: white; 
+    font-size: 1rem; 
+    font-weight: 600; 
+    transition: background-color 0.3s ease, transform 0.2s ease; 
+    align-self: flex-end;
+}
+button[type="submit"]:hover { 
+    background: #0056b3; 
+    transform: translateY(-2px); 
+}
+table { 
+    width:100%; 
+    border-collapse:collapse; 
+    margin-top:20px; 
+    background:#fff; 
+    border-radius:8px; 
+    overflow:hidden; 
+    box-shadow:0 2px 10px rgba(0,0,0,0.05); 
+}
+th, td { 
+    border:1px solid #e0e0e0; 
+    padding:15px; 
+    text-align:left; 
+}
+th { 
+    background:#007bff; 
+    color:white; 
+    font-weight:600; 
+    text-transform:uppercase; 
+    font-size:0.9rem; 
+}
+tr:nth-child(even){ 
+    background-color:#f8f9fa; 
+}
+tr:hover { 
+    background-color:#f1f1f1; 
+}
+td button { 
+    background:#dc3545; 
+    color:white; 
+    padding:8px 15px; 
+    border:none; 
+    border-radius:5px; 
+    cursor:pointer; 
+    transition: background-color 0.3s ease; 
+}
+td button.btn-edit {
+    background: #ffc107;
+    margin-right: 5px;
+}
+td button.btn-edit:hover {
+    background: #e0a800;
+}
+td button.btn-delete:hover { 
+    background: #c82333; 
+}
+@media (max-width:768px){ 
+    .container{padding:20px;} 
+    form{flex-direction:column; gap: 10px;} 
+    .form-group{min-width: unset;}
+    button { align-self: stretch; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Manage TimeSlots</h2>
+
+<form id="timeSlotForm">
+    <input type="hidden" id="timeSlotId">
+    <div class="form-group">
+        <label for="daySelect">Day</label>
+        <select id="daySelect" required>
+            <option value="">Select Day</option>
+            <option value="Monday">Monday</option>
+            <option value="Tuesday">Tuesday</option>
+            <option value="Wednesday">Wednesday</option>
+            <option value="Thursday">Thursday</option>
+            <option value="Friday">Friday</option>
+            <option value="Saturday">Saturday</option>
+            <option value="Sunday">Sunday</option>
+        </select>
+    </div>
+    <div class="form-group">
+        <label for="startTime">Start Time</label>
+        <input type="time" id="startTime" required>
+    </div>
+    <div class="form-group">
+        <label for="endTime">End Time</label>
+        <input type="time" id="endTime" required>
+    </div>
+    <button type="submit" id="submitButton">Add TimeSlot</button>
+</form>
+
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Day</th>
+            <th>Start Time</th>
+            <th>End Time</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody id="timeSlotTable"></tbody>
+</table>
+</div>
+
+<script>
+const apiUrl = "http://localhost:8080/api/timeslots";
+
+// Function to load all time slots
+async function loadTimeSlots() {
+    try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error("Failed to fetch time slots.");
+        const timeSlots = await res.json();
+        const tbody = document.getElementById("timeSlotTable");
+        tbody.innerHTML = "";
+        
+        if (Array.isArray(timeSlots) && timeSlots.length > 0) {
+            timeSlots.forEach(t => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${t.id}</td>
+                        <td>${t.day}</td>
+                        <td>${t.startTime}</td>
+                        <td>${t.endTime}</td>
+                        <td>
+                            <button class="btn-edit" onclick="editTimeSlot(${t.id})">Edit</button>
+                            <button class="btn-delete" onclick="deleteTimeSlot(${t.id})">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        } else {
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center;">No time slots found.</td></tr>';
+        }
+    } catch (error) {
+        console.error("Error loading time slots:", error);
+        alert("Failed to load time slots. Check the console for more details.");
+    }
+}
+
+// Function to handle form submission (Add/Update)
+document.getElementById("timeSlotForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    
+    const timeSlotId = document.getElementById("timeSlotId").value;
+    const timeSlotData = {
+        day: document.getElementById("daySelect").value,
+        startTime: document.getElementById("startTime").value,
+        endTime: document.getElementById("endTime").value,
+    };
+    
+    const method = timeSlotId ? "PUT" : "POST";
+    const url = timeSlotId ? `${apiUrl}/${timeSlotId}` : apiUrl;
+    
+    try {
+        const response = await fetch(url, {
+            method: method,
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(timeSlotData)
+        });
+
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Failed to ${method === 'POST' ? 'add' : 'update'} time slot. Server response: ${errorText}`);
+        }
+
+        alert(`TimeSlot ${timeSlotId ? 'updated' : 'added'} successfully!`);
+        document.getElementById("timeSlotForm").reset();
+        document.getElementById("timeSlotId").value = "";
+        document.getElementById("submitButton").textContent = "Add TimeSlot";
+        loadTimeSlots();
+    } catch (error) {
+        console.error("Error submitting form:", error);
+        alert(`Failed to ${timeSlotId ? 'update' : 'add'} time slot. Check the console for details.`);
+    }
+});
+
+// Function to populate form for editing
+async function editTimeSlot(id) {
+    try {
+        const response = await fetch(`${apiUrl}/${id}`);
+        if (!response.ok) throw new Error("Failed to fetch time slot for editing.");
+        const timeSlot = await response.json();
+
+        document.getElementById("timeSlotId").value = timeSlot.id;
+        document.getElementById("daySelect").value = timeSlot.day;
+        document.getElementById("startTime").value = timeSlot.startTime;
+        document.getElementById("endTime").value = timeSlot.endTime;
+        
+        document.getElementById("submitButton").textContent = "Update TimeSlot";
+    } catch (error) {
+        console.error("Error editing time slot:", error);
+        alert("Failed to load time slot data for editing.");
+    }
+}
+
+// Function to delete a time slot
+async function deleteTimeSlot(id) {
+    if (!confirm("Are you sure you want to delete this time slot?")) return;
+
+    try {
+        const response = await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+        if (!response.ok) throw new Error("Failed to delete time slot.");
+        alert("TimeSlot deleted successfully!");
+        loadTimeSlots();
+    } catch (error) {
+        console.error("Error deleting time slot:", error);
+        alert("Failed to delete time slot. Check the console for details.");
+    }
+}
+
+// Initial load of all time slots when the page is loaded
+document.addEventListener("DOMContentLoaded", loadTimeSlots);
+</script>
+
+</body>
+</html>

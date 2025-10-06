@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Manage Teachers</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+
+<style>
+body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #e0f7fa, #c0e0fa); margin:0; padding:20px; display:flex; justify-content:center; align-items:flex-start; min-height:100vh; }
+.container { width:100%; max-width:1000px; background:#fff; padding:30px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+h2 { color:#2c3e50; text-align:center; margin-bottom:25px; font-weight:600; }
+form { display:flex; flex-wrap:wrap; justify-content:center; gap:15px; margin-bottom:30px; background:#f8f9fa; padding:25px; border-radius:8px; border:1px solid #e0e0e0; }
+.form-group { display:flex; flex-direction:column; flex:1; min-width:250px; }
+label { margin-bottom:5px; font-weight:500; color:#333; }
+input, select { padding:12px; border-radius:8px; border:1px solid #ccc; font-size:1rem; width:100%; box-sizing:border-box; }
+input:focus, select:focus { border-color:#007bff; outline:none; }
+button { padding:12px 25px; border-radius:8px; border:none; font-size:1rem; font-weight:600; cursor:pointer; transition: background-color 0.3s ease, transform 0.2s ease; align-self:flex-end; }
+button[type="submit"] { background:#007bff; color:white; }
+button[type="submit"]:hover { background:#0056b3; transform:translateY(-2px); }
+table { width:100%; border-collapse:collapse; margin-top:20px; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.05); }
+th, td { border:1px solid #e0e0e0; padding:15px; text-align:left; }
+th { background:#007bff; color:white; font-weight:600; text-transform:uppercase; font-size:0.9rem; }
+tr:nth-child(even){ background-color:#f8f9fa; }
+tr:hover { background-color:#f1f1f1; }
+td .btn-edit { background:#ffc107; color:#fff; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; margin-right:5px; }
+td .btn-edit:hover { background:#e0a800; }
+td .btn-delete { background:#dc3545; color:#fff; border:none; padding:8px 15px; border-radius:5px; cursor:pointer; }
+td .btn-delete:hover { background:#c82333; }
+@media (max-width:768px){ .container{padding:20px;} form{flex-direction:column; gap: 10px;} .form-group { min-width: unset; } button { align-self: stretch; } }
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Manage Teachers</h2>
+
+<form id="teacherForm">
+    <input type="hidden" id="teacherId">
+    <div class="form-group">
+        <label for="teacherName">Teacher Name</label>
+        <input type="text" id="teacherName" placeholder="Enter Teacher Name" required />
+    </div>
+    <div class="form-group">
+        <label for="maxHours">Max Hours Per Week</label>
+        <input type="number" id="maxHours" placeholder="Enter Max Hours" required />
+    </div>
+    <div class="form-group">
+        <label for="subjectsSelect">Assigned Subjects</label>
+        <select id="subjectsSelect" multiple required></select>
+    </div>
+    <button type="submit" id="submitButton">Add Teacher</button>
+</form>
+
+<table>
+<thead>
+<tr><th>ID</th><th>Name</th><th>Max Hours/Week</th><th>Subjects</th><th>Action</th></tr>
+</thead>
+<tbody id="teacherTable"></tbody>
+</table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+<script>
+const apiTeachers = "http://localhost:8080/api/teachers";
+const apiSubjects = "http://localhost:8080/api/subjects";
+
+let subjectsChoices;
+
+// Load subjects
+async function loadSubjects() {
+    const res = await fetch(apiSubjects);
+    const allSubjects = await res.json();
+    const select = document.getElementById("subjectsSelect");
+    select.innerHTML = '';
+    allSubjects.forEach(s=>{
+        const option = document.createElement('option');
+        option.value = s.id;
+        option.textContent = s.name;
+        select.appendChild(option);
+    });
+    if(subjectsChoices) subjectsChoices.destroy();
+    subjectsChoices = new Choices(select,{removeItemButton:true,searchEnabled:true,placeholderValue:'Select subjects',shouldSort:false});
+}
+
+// Load teachers
+async function loadTeachers() {
+    const res = await fetch(apiTeachers);
+    const teachers = await res.json();
+    const tbody = document.getElementById("teacherTable");
+    tbody.innerHTML = '';
+    teachers.forEach(t=>{
+        const subjects = t.subjects.map(s=>s.name).join(', ')||'None';
+        tbody.innerHTML+=`<tr>
+            <td>${t.id}</td>
+            <td>${t.name}</td>
+            <td>${t.maxHoursPerWeek}</td>
+            <td>${subjects}</td>
+            <td>
+                <button class="btn-edit" onclick="editTeacher(${t.id})">Edit</button>
+                <button class="btn-delete" onclick="deleteTeacher(${t.id})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+// Add or update teacher
+document.getElementById("teacherForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+    const id = document.getElementById("teacherId").value;
+    const name = document.getElementById("teacherName").value;
+    const maxHours = document.getElementById("maxHours").value;
+    const selectedSubjects = subjectsChoices.getValue().map(s=>({id:parseInt(s.value)}));
+    const teacher = {name,maxHoursPerWeek:parseInt(maxHours),subjects:selectedSubjects};
+    const method = id?'PUT':'POST';
+    const url = id?`${apiTeachers}/${id}`:apiTeachers;
+
+    try{
+        const res = await fetch(url,{
+            method,
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify(teacher)
+        });
+        if(!res.ok) throw new Error(`HTTP error ${res.status}`);
+        document.getElementById("teacherForm").reset();
+        subjectsChoices.removeActiveItems();
+        document.getElementById("submitButton").textContent='Add Teacher';
+        document.getElementById("teacherId").value='';
+        loadTeachers();
+    }catch(err){ alert('Failed to add/update teacher.'); console.error(err);}
+});
+
+// Edit teacher
+async function editTeacher(id){
+    const res = await fetch(`${apiTeachers}/${id}`);
+    const t = await res.json();
+    document.getElementById("teacherId").value=t.id;
+    document.getElementById("teacherName").value=t.name;
+    document.getElementById("maxHours").value=t.maxHoursPerWeek;
+    subjectsChoices.removeActiveItems();
+    t.subjects.forEach(s=>subjectsChoices.setChoiceByValue(s.id.toString()));
+    document.getElementById("submitButton").textContent='Update Teacher';
+}
+
+// Delete teacher
+async function deleteTeacher(id){
+    if(!confirm("Are you sure?")) return;
+    const res = await fetch(`${apiTeachers}/${id}`,{method:'DELETE'});
+    if(!res.ok){ alert('Failed to delete teacher'); return; }
+    loadTeachers();
+}
+
+document.addEventListener("DOMContentLoaded",()=>{ loadSubjects(); loadTeachers(); });
+</script>
+</body>
+</html>

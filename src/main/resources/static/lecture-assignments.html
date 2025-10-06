@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Manage Lecture Assignments</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg,#e0f7fa,#c0e0fa); margin:0; padding:20px; display:flex; justify-content:center; align-items:flex-start; min-height:100vh;}
+.container { width:100%; max-width:1200px; background:#fff; padding:30px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.08);}
+h2 { text-align:center; margin-bottom:25px; color:#2c3e50; font-weight:600;}
+form { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:30px; background:#f8f9fa; padding:20px; border-radius:8px; border:1px solid #e0e0e0;}
+select,button[type="submit"] { padding:12px; border-radius:8px; border:1px solid #ccc; font-size:1rem;}
+button[type="submit"] { cursor:pointer; background:#007bff; color:white; font-weight:600; transition:0.2s;}
+button[type="submit"]:hover { background:#0056b3; transform:translateY(-2px);}
+table { width:100%; border-collapse:collapse; margin-top:20px; background:#fff; border-radius:8px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.05);}
+th,td { border:1px solid #e0e0e0; padding:15px; text-align:left;}
+th { background:#007bff; color:white; font-weight:600; text-transform:uppercase; font-size:0.9rem;}
+tr:nth-child(even){background-color:#f8f9fa;}
+tr:hover{background-color:#f1f1f1;}
+td button{padding:8px 15px;border:none;border-radius:5px;cursor:pointer;transition:0.3s;}
+td .delete-btn{background:#dc3545;color:white;}
+td .delete-btn:hover{background:#c82333;}
+td .edit-btn{background:#28a745;color:white;margin-right:5px;}
+td .edit-btn:hover{background:#218838;}
+@media (max-width:768px){.container{padding:20px;}form{flex-direction:column;}select{width:100%;}}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Manage Lecture Assignments</h2>
+
+    <form id="assignmentForm">
+        <select id="yearSelect" required><option value="">Select Year</option></select>
+        <select id="divisionSelect" required><option value="">Select Division</option></select>
+        <select id="batchSelect"><option value="">Select Batch</option></select>
+        <select id="teacherSelect" required><option value="">Select Teacher</option></select>
+        <select id="subjectSelect" required><option value="">Select Subject</option></select>
+        <select id="typeSelect" required>
+            <option value="">Select Type</option>
+            <option value="LEC">Lecture</option>
+            <option value="LAB">Lab</option>
+            <option value="TUT">Tutorial</option>
+        </select>
+        <button type="submit" id="submitBtn">Add Assignment</button>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th><th>Department</th><th>Year</th><th>Division</th><th>Batch</th>
+                <th>Teacher</th><th>Subject</th><th>Type</th><th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="assignmentTable"></tbody>
+    </table>
+</div>
+
+<script>
+const apiYears       = "http://localhost:8080/api/years";
+const apiDivisions   = "http://localhost:8080/api/divisions";
+const apiBatches     = "http://localhost:8080/api/batches";
+const apiTeachers    = "http://localhost:8080/api/teachers";
+const apiSubjects    = "http://localhost:8080/api/subjects";
+const apiAssignments = "http://localhost:8080/api/lecture-assignments";
+
+let editingId = null;
+
+// --- Helper fetch ---
+async function fetchArray(url){
+    const res = await fetch(url);
+    if(!res.ok) throw new Error(`Failed ${url} (${res.status})`);
+    return await res.json();
+}
+
+// --- Dropdown Loaders ---
+async function loadYears(){
+    const years = await fetchArray(apiYears);
+    const select=document.getElementById("yearSelect");
+    select.innerHTML='<option value="">Select Year</option>';
+    years.forEach(y=>{
+        select.innerHTML+=`<option value="${y.id}">${y.yearLabel} (${y.department?.name||'-'})</option>`;
+    });
+}
+async function loadDivisions(yearId){
+    const divSelect=document.getElementById("divisionSelect");
+    divSelect.innerHTML='<option value="">Select Division</option>';
+    if(!yearId) return;
+    const divisions = await fetchArray(apiDivisions);
+    divisions.forEach(d=>{
+        if(d.year?.id==yearId){
+            divSelect.innerHTML+=`<option value="${d.id}">${d.divisionName||'-'}</option>`;
+        }
+    });
+}
+async function loadBatches(divId){
+    const batchSelect=document.getElementById("batchSelect");
+    batchSelect.innerHTML='<option value="">Select Batch</option>';
+    if(!divId) return;
+    const batches = await fetchArray(apiBatches);
+    batches.forEach(b=>{
+        if(b.division?.id==divId){
+            batchSelect.innerHTML+=`<option value="${b.id}">${b.batchName||'-'}</option>`;
+        }
+    });
+}
+async function loadTeachers(){
+    const teachers=await fetchArray(apiTeachers);
+    const select=document.getElementById("teacherSelect");
+    select.innerHTML='<option value="">Select Teacher</option>';
+    teachers.forEach(t=>select.innerHTML+=`<option value="${t.id}">${t.name}</option>`);
+}
+async function loadSubjects(){
+    const subjects=await fetchArray(apiSubjects);
+    const select=document.getElementById("subjectSelect");
+    select.innerHTML='<option value="">Select Subject</option>';
+    subjects.forEach(s=>select.innerHTML+=`<option value="${s.id}">${s.name}</option>`);
+}
+
+// --- Load Assignments (Table) ---
+async function loadAssignments(){
+    const assignments = await fetchArray(apiAssignments);
+    const tbody=document.getElementById("assignmentTable");
+    tbody.innerHTML="";
+    assignments.forEach(a=>{
+        tbody.innerHTML+=`
+            <tr>
+                <td>${a.id}</td>
+                <td>${a.departmentName||'-'}</td>
+                <td>${a.yearLabel||'-'}</td>
+                <td>${a.divisionName||'-'}</td>
+                <td>${a.batchName||'-'}</td>
+                <td>${a.teacherName||'-'}</td>
+                <td>${a.subjectName||'-'}</td>
+                <td>${a.type||'-'}</td>
+                <td>
+                    <button class="edit-btn" onclick="editAssignment(${a.id})">Edit</button>
+                    <button class="delete-btn" onclick="deleteAssignment(${a.id})">Delete</button>
+                </td>
+            </tr>`;
+    });
+}
+
+// --- Form Submit (Add / Update) ---
+document.getElementById("assignmentForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+    const assignment = {
+        teacherId: document.getElementById("teacherSelect").value,
+        subjectId: document.getElementById("subjectSelect").value,
+        divisionId: document.getElementById("divisionSelect").value,
+        batchId: document.getElementById("batchSelect").value || null,
+        yearId: document.getElementById("yearSelect").value,
+        type: document.getElementById("typeSelect").value
+    };
+    const method = editingId? "PUT":"POST";
+    const url = editingId? `${apiAssignments}/${editingId}`: apiAssignments;
+    const res = await fetch(url,{
+        method,
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(assignment)
+    });
+    if(res.ok){
+        alert(editingId?"Updated!":"Added!");
+        editingId=null;
+        document.getElementById("submitBtn").textContent="Add Assignment";
+        e.target.reset();
+        loadAssignments();
+    } else {
+        alert("Failed: "+res.status);
+    }
+});
+
+// --- Delete Assignment ---
+async function deleteAssignment(id){
+    if(!confirm("Delete this assignment?")) return;
+    const res=await fetch(`${apiAssignments}/${id}`,{method:"DELETE"});
+    if(res.ok){ loadAssignments(); }
+    else alert("Failed to delete");
+}
+
+// --- Edit Assignment ---
+async function editAssignment(id){
+    const a=await fetch(`${apiAssignments}/${id}`).then(r=>r.json());
+
+    document.getElementById("teacherSelect").value=a.teacherId||"";
+    document.getElementById("subjectSelect").value=a.subjectId||"";
+    document.getElementById("typeSelect").value=a.type||"";
+    document.getElementById("yearSelect").value=a.yearId||"";
+
+    if(a.yearId){ 
+        await loadDivisions(a.yearId);
+        document.getElementById("divisionSelect").value=a.divisionId||"";
+        if(a.divisionId){ 
+            await loadBatches(a.divisionId);
+            document.getElementById("batchSelect").value=a.batchId||"";
+        }
+    }
+    editingId=id;
+    document.getElementById("submitBtn").textContent="Update Assignment";
+}
+
+// --- Event Listeners ---
+document.getElementById("yearSelect").addEventListener("change", e=>loadDivisions(e.target.value));
+document.getElementById("divisionSelect").addEventListener("change", e=>loadBatches(e.target.value));
+
+// --- Initial Load ---
+loadYears();
+loadTeachers();
+loadSubjects();
+loadAssignments();
+</script>
+
+</body>
+</html>

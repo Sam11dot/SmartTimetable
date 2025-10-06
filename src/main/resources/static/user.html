@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generate Timetable</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+    /* 1. Global Reset & Typography */
+    :root {
+        --primary-color: #007bff;
+        --secondary-color: #4CAF50;
+        --background-light: #f5f6fa;
+        --card-background: #ffffff;
+        --text-dark: #333;
+        --border-color: #ddd;
+        --shadow-light: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background: var(--background-light);
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        min-height: 100vh;
+        padding: 40px 20px;
+        margin: 0;
+        color: var(--text-dark);
+    }
+
+    /* 2. Container and Header */
+    .container {
+        background: var(--card-background);
+        padding: 2.5rem;
+        border-radius: 12px;
+        box-shadow: var(--shadow-light);
+        width: 100%;
+        /* -------------------------------------- */
+        /* INCREASED MAX-WIDTH FOR WIDER LAYOUT */
+        /* -------------------------------------- */
+        max-width: 1200px; /* Increased from 900px to 1200px */
+    }
+
+    h2 {
+        text-align: center;
+        margin-bottom: 2rem;
+        color: var(--primary-color);
+        font-weight: 700;
+        border-bottom: 3px solid var(--primary-color);
+        padding-bottom: 10px;
+    }
+
+    /* 3. Form Controls */
+    .controls {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 20px;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    label {
+        font-weight: 600;
+        margin-bottom: 5px;
+        font-size: 0.95rem;
+    }
+
+    select, input[type="text"] { /* Added input for image-based fields */
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        font-size: 1rem;
+        appearance: none;
+        background-color: var(--card-background);
+        cursor: pointer;
+    }
+    
+    /* Style for fields shown in the image, assuming they are inputs for demonstration */
+    .form-group input { 
+        padding: 12px;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        font-size: 1rem;
+    }
+
+
+    /* 4. Buttons */
+    .button-group {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-bottom: 30px;
+    }
+
+    button {
+        padding: 12px 25px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: all 0.3s ease;
+        flex-grow: 1;
+        max-width: 250px;
+    }
+
+    #generateBtn {
+        background: var(--primary-color);
+        color: #fff;
+    }
+
+    #generateBtn:hover {
+        background: #0056b3;
+    }
+
+    #saveBtn {
+        background: var(--secondary-color);
+        color: #fff;
+    }
+
+    #saveBtn:hover {
+        background: #45a049;
+    }
+
+    /* 5. Timetable Table Styling */
+    #timetableTable {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 20px;
+        font-size: 0.9rem;
+        table-layout: fixed;
+    }
+
+    th, td {
+        border: 1px solid #c7c7c7;
+        /* -------------------------------------- */
+        /* SLIGHTLY REDUCED PADDING FOR MORE SPACE */
+        /* -------------------------------------- */
+        padding: 8px 4px; /* Reduced vertical and horizontal padding */
+        text-align: center;
+        vertical-align: middle;
+        word-wrap: break-word;
+    }
+
+    th {
+        background-color: var(--primary-color);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    /* Cell Type Styling */
+    .lab { background-color: #d1ecf1; color: #0c5460; font-weight: 500; }
+    .tut { background-color: #fff3cd; color: #856404; font-weight: 500; }
+    .lec { background-color: #d4edda; color: #155724; font-weight: 500; }
+    .lunch { background-color: #f8d7da; font-weight: 600; color: #721c24; }
+    
+    /* Day Column Styling */
+    #timetableTable tbody tr td:first-child {
+        background-color: #e9ecef;
+        font-weight: 700;
+        width: 80px; /* Give the day column a fixed, small width */
+    }
+    
+    /* Ensure other columns take up the rest of the space evenly */
+    #timetableTable thead th:not(:first-child), 
+    #timetableTable tbody td:not(:first-child) {
+        width: calc((100% - 80px) / 7);
+    }
+
+    /* 6. Responsiveness */
+    @media (max-width: 1250px) {
+         /* Allow the container to use most of the screen width up to 1200px */
+        .container {
+            max-width: 95%; 
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .container {
+            padding: 1.5rem;
+            max-width: 100%;
+        }
+        
+        .controls {
+            grid-template-columns: 1fr;
+            gap: 15px;
+        }
+
+        .button-group {
+            flex-direction: column;
+        }
+        
+        /* Mobile table view (rows become blocks) - kept from previous revision */
+        #timetableTable, #timetableTable tbody, #timetableTable tr, #timetableTable td, #timetableTable th {
+            display: block;
+        }
+
+        #timetableTable thead {
+            display: none;
+        }
+        
+        #timetableTable tr {
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        #timetableTable td {
+            text-align: right;
+            border: none;
+            padding: 8px 15px;
+            position: relative;
+        }
+
+        #timetableTable td:before {
+            content: attr(data-slot);
+            position: absolute;
+            left: 10px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        #timetableTable tbody tr td:first-child {
+            background-color: var(--primary-color);
+            color: #fff;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px 8px 0 0;
+            width: 100%; /* Important for mobile stack */
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Academic Timetable Generator</h2>
+
+    <div class="controls">
+        <div class="form-group">
+            <label for="departmentSelect">Department:</label>
+            <select id="departmentSelect"></select>
+            </div>
+        
+        <div class="form-group">
+            <label for="yearSelect">Year:</label>
+            <select id="yearSelect"></select>
+            </div>
+
+        <div class="form-group">
+            <label for="divisionSelect">Division:</label>
+            <select id="divisionSelect"></select>
+            </div>
+    </div>
+
+    <div class="button-group">
+        <button id="generateBtn">Generate Timetable 🚀</button>
+        <button id="saveBtn">Save as CSV 💾</button>
+    </div>
+
+    <table id="timetableTable">
+        <thead>
+            <tr>
+                <th>Day / Slot</th>
+                <th>8-9</th>
+                <th>9-10</th>
+                <th>10-11</th>
+                <th>11-12</th> <th>12-13</th>
+                <th>13-14</th>
+                <th>14-15</th>
+            </tr>
+        </thead>
+        <tbody>
+            </tbody>
+    </table>
+</div>
+
+<script>
+const BACKEND_URL = "http://localhost:8080";
+
+const departmentSelect = document.getElementById("departmentSelect");
+const yearSelect = document.getElementById("yearSelect");
+const divisionSelect = document.getElementById("divisionSelect");
+const generateBtn = document.getElementById("generateBtn");
+const saveBtn = document.getElementById("saveBtn");
+const tableBody = document.querySelector("#timetableTable tbody");
+
+let timetableData = [];
+
+// ---------------- Fetch Departments ----------------
+async function fetchDepartments() {
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/departments`);
+        const departments = await res.json();
+        departmentSelect.innerHTML = "<option value=''>Select</option>";
+        departments.forEach(d => {
+            departmentSelect.innerHTML += `<option value="${d.id}">${d.name}</option>`;
+        });
+    } catch(err) { console.error(err); }
+}
+
+// ---------------- Fetch Years ----------------
+async function fetchYears(departmentId) {
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/years`);
+        const years = await res.json();
+        const filtered = years.filter(y => y.department && y.department.id == departmentId);
+        yearSelect.innerHTML = "<option value=''>Select</option>";
+        filtered.forEach(y => {
+            yearSelect.innerHTML += `<option value="${y.id}">${y.yearLabel}</option>`;
+        });
+    } catch(err) { console.error(err); }
+}
+
+// ---------------- Fetch Divisions ----------------
+async function fetchDivisions(yearId) {
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/divisions`);
+        const divisions = await res.json();
+        const filtered = divisions.filter(d => d.year && d.year.id == yearId);
+        divisionSelect.innerHTML = "<option value=''>Select</option>";
+        filtered.forEach(d => {
+            divisionSelect.innerHTML += `<option value="${d.id}">${d.divisionName}</option>`;
+        });
+    } catch(err) { console.error(err); }
+}
+
+// ---------------- Generate Timetable ----------------
+async function generateTimetable() {
+    const divisionId = divisionSelect.value;
+    if(!divisionId) return alert("Select division");
+
+    try {
+        const res = await fetch(`${BACKEND_URL}/api/timetable/generate/${divisionId}`);
+        timetableData = await res.json();
+        renderTable(timetableData);
+    } catch(err) {
+        console.error(err);
+        alert("Failed to fetch timetable");
+    }
+}
+
+// ---------------- Render Table ----------------
+function renderTable(data) {
+    const days = ["MON","TUE","WED","THU","FRI"];
+    const slots = ["8-9","9-10","10-11","11-12","12-13","13-14","14-15"];
+    tableBody.innerHTML = "";
+
+    for(let d=0; d<days.length; d++){
+        let row = `<tr><td data-slot="Day">${days[d]}</td>`;
+        for(let s=0; s<slots.length; s++){
+            const slotName = slots[s];
+
+            if(s === 3){ // Lunch slot (11-12)
+                row += `<td class="lunch" data-slot="${slotName}">Lunch</td>`;
+                continue;
+            }
+
+            const cellLectures = data.filter(l => l.dayIndex == d && l.slotIndex == s);
+            if(cellLectures.length === 0){
+                row += `<td data-slot="${slotName}"></td>`;
+                continue;
+            }
+
+            let cellText = cellLectures.map(l => {
+                const batch = l.batchName ? l.batchName : "";
+                const classroom = l.classroomName ? l.classroomName : "TBD";
+                return `${l.subjectName} ${batch}(${l.type}) ${l.teacherName} - ${classroom}`;
+            }).join("<br>");
+
+            let cls = cellLectures[0].type.toLowerCase();
+            row += `<td class="${cls}" data-slot="${slotName}">${cellText}</td>`;
+        }
+        row += "</tr>";
+        tableBody.innerHTML += row;
+    }
+}
+
+// ---------------- Save CSV ----------------
+function saveCSV() {
+    if(timetableData.length === 0) return alert("Generate timetable first");
+
+    let csv = "Day,Slot,Details\n";
+    const days = ["MON","TUE","WED","THU","FRI"];
+    const slots = ["8-9","9-10","10-11","11-12","12-13","13-14","14-15"];
+
+    for(let d=0; d<days.length; d++){
+        for(let s=0; s<slots.length; s++){
+            const lectures = timetableData.filter(l => l.dayIndex == d && l.slotIndex == s);
+            let text = s === 3 ? "Lunch" : lectures.map(l => {
+                const batch = l.batchName ? l.batchName : "";
+                const classroom = l.classroomName ? l.classroomName : "TBD";
+                return `${l.subjectName} ${batch}(${l.type}) ${l.teacherName} - ${classroom}`;
+            }).join(" | ");
+            csv += `${days[d]},${slots[s]},"${text.replace(/"/g, '""')}"\n`;
+        }
+    }
+
+    const blob = new Blob([csv], {type:"text/csv"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "timetable.csv";
+    a.click();
+}
+
+// ---------------- Event Listeners ----------------
+departmentSelect.addEventListener("change", () => {
+    fetchYears(departmentSelect.value);
+    divisionSelect.innerHTML = "<option value=''>Select</option>";
+});
+yearSelect.addEventListener("change", () => fetchDivisions(yearSelect.value));
+generateBtn.addEventListener("click", generateTimetable);
+saveBtn.addEventListener("click", saveCSV);
+
+// ---------------- Init ----------------
+fetchDepartments();
+</script>
+
+</body>
+</html>

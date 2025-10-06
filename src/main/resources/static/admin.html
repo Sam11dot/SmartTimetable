@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - Smart Timetable AI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+        /* General Styles */
+        :root {
+            --header-bg: #ffffff;
+            --main-bg: #f8faff; /* Very light blue/white for background */
+            --card-bg-gradient-top: #ffffff;
+            --card-bg-gradient-bottom: #e0f2ff; /* Light blue tint for card base */
+            --text-dark: #333;
+            --text-medium: #666;
+            --text-light: #999;
+            --primary-blue: #007bff; /* For logo, active states */
+            --border-light: #e0e0e0;
+            --shadow-subtle: 0 2px 5px rgba(0, 0, 0, 0.05);
+            --shadow-card: 0 4px 15px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--main-bg);
+            color: var(--text-dark);
+            margin: 0;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Top Header */
+        .top-header {
+            background-color: var(--header-bg);
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow-subtle);
+            border-bottom: 1px solid var(--border-light);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        
+        .header-logo {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+        
+        .header-nav-buttons {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .header-nav-buttons button {
+            font-size: 1rem;
+            padding: 0.5rem 1.2rem;
+            border: none;
+            border-radius: 50px;
+            background-color: var(--primary-blue);
+            color: #ffffff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        .header-nav-buttons button:hover {
+            background-color: var(--darker-blue);
+            transform: translateY(-2px);
+        }
+
+        /* Main Content Area */
+        .main-content {
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center; /* Center the main title and paragraph */
+        }
+
+        .main-content h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            margin-bottom: 1rem;
+        }
+
+        .main-content p {
+            font-size: 1rem;
+            color: var(--text-medium);
+            margin-bottom: 3rem;
+        }
+
+        /* Dashboard Cards */
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 2rem;
+            justify-content: center;
+            align-items: stretch;
+            margin-bottom: 4rem; /* Add space below cards */
+        }
+
+        .card {
+            background: linear-gradient(145deg, var(--card-bg-gradient-top), var(--card-bg-gradient-bottom));
+            border-radius: 18px;
+            box-shadow: var(--shadow-card);
+            padding: 2.5rem 1.5rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .card .icon {
+            font-size: 3.5rem;
+            display: block;
+            margin-bottom: 1.5rem;
+            color: var(--primary-blue);
+        }
+
+        .card h2 {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+        }
+
+        .card p {
+            font-size: 0.85rem;
+            color: var(--text-medium);
+            margin-bottom: 0;
+        }
+
+        .generate-btn {
+            background: linear-gradient(45deg, var(--primary-blue), #00c6ff);
+            color: white;
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 123, 255, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 123, 255, 0.4);
+            background: linear-gradient(45deg, #0056b3, #0099e6);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .dashboard-cards {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 1.5rem;
+            }
+            .top-header {
+                padding: 0.8rem 1.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .top-header {
+                flex-direction: column;
+                gap: 1rem;
+                padding: 1rem;
+            }
+            .main-content {
+                padding: 1.5rem;
+            }
+            .main-content h1 {
+                font-size: 1.8rem;
+            }
+            .main-content p {
+                font-size: 0.95rem;
+            }
+            .dashboard-cards {
+                grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+                gap: 1rem;
+            }
+            .card {
+                padding: 1.8rem 1rem;
+            }
+            .card .icon {
+                font-size: 3rem;
+                margin-bottom: 1rem;
+            }
+            .card h2 {
+                font-size: 1.1rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+  <div class="top-header">
+    <div class="header-logo">
+      Smart Timetable AI
+    </div>
+    <div class="header-nav-buttons">
+      <button onclick="goHome()">Home</button>
+      <button onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <h1>Welcome, Admin</h1>
+    <p>Manage the data for the Smart Timetable AI system. Select an option below to get started.</p>
+    
+    <div class="dashboard-cards">
+      <div class="card" onclick="manageEntity('departments')">
+        <i class="icon">🏛️</i>
+        <h2>Manage Departments</h2>
+        <p>Manage department details.</p>
+      </div>
+      <div class="card" onclick="manageEntity('years')">
+        <i class="icon">🗓️</i>
+        <h2>Manage Years</h2>
+        <p>Manage academic years.</p>
+      </div>
+      <div class="card" onclick="manageEntity('divisions')">
+        <i class="icon">🗂️</i>
+        <h2>Manage Divisions</h2>
+        <p>Manage student divisions.</p>
+      </div>
+      <div class="card" onclick="manageEntity('batches')">
+        <i class="icon">🎓</i>
+        <h2>Manage Batches</h2>
+        <p>Add, view, or edit student batches.</p>
+      </div>
+      <div class="card" onclick="manageEntity('subjects')">
+        <i class="icon">📖</i>
+        <h2>Manage Subjects</h2>
+        <p>Define subjects and their properties.</p>
+      </div>
+      <div class="card" onclick="manageEntity('teachers')">
+        <i class="icon">🧑‍🏫</i>
+        <h2>Manage Teachers</h2>
+        <p>Add and manage teacher profiles.</p>
+      </div>
+      <div class="card" onclick="manageEntity('lecture-assignments')">
+        <i class="icon">📌</i>
+        <h2>Manage Lecture Assignments</h2>
+        <p>Assign teachers, subjects, divisions, and batches.</p>
+      </div>
+      <div class="card" onclick="manageEntity('classrooms')">
+        <i class="icon">🏫</i>
+        <h2>Manage Classrooms</h2>
+        <p>Add, view, or edit classroom info.</p>
+      </div>
+      <div class="card" onclick="manageEntity('timeslots')">
+        <i class="icon">⏰</i>
+        <h2>Manage Time Slots</h2>
+        <p>Define available time slots.</p>
+      </div>
+    </div>
+
+   
+  </div>
+
+  <script>
+    const BASE_URL = 'http://localhost:8080/api';
+
+    function goHome() {
+      window.location.href = 'index.html';
+    }
+
+    function logout() {
+      alert('Logged out successfully!');
+      window.location.href = 'index.html';
+    }
+
+    function manageEntity(entity) {
+      // Redirect to entity-specific pages
+      window.location.href = `${entity}.html`;
+    }
+
+    async function generateTimetable() {
+      alert('Generating timetable...');
+      try {
+        const response = await fetch(`${BASE_URL}/timetable/generate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({})
+        });
+
+        if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+        
+        const result = await response.text();
+        alert(`Timetable generation successful: ${result}`);
+      } catch (error) {
+        console.error('Timetable generation failed:', error);
+        alert('Timetable generation failed. Please check the backend service.');
+      }
+    }
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

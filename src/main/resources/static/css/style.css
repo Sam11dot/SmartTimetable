@@ -1,0 +1,113 @@
+/* Importing a modern font from Google Fonts for a professional look */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+/* General body and font styling */
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    background-color: #f4f7fa;
+    color: #333;
+    line-height: 1.6;
+}
+
+/* Navbar styling */
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 3rem;
+    background-color: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.logo {
+    font-size: 1.8rem;
+    font-weight: 700;
+    color: #007bff; /* Primary blue color for the logo */
+}
+
+.nav-links button {
+    font-size: 1rem;
+    padding: 0.75rem 1.5rem;
+    margin-left: 1rem;
+    border: none;
+    border-radius: 50px;
+    background-color: #007bff; /* Button background color */
+    color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.nav-links button:hover {
+    background-color: #0056b3; /* Darker blue on hover */
+    transform: translateY(-2px); /* Slight lift effect on hover */
+}
+
+/* Main content layout */
+.main-content {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: calc(100vh - 80px); /* Adjust based on navbar height */
+    padding: 2rem;
+    gap: 4rem; /* Spacing between the image and text */
+}
+
+.left-side {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.main-image {
+    max-width: 100%;
+    height: auto;
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+.right-side {
+    flex: 1;
+    max-width: 500px;
+    text-align: left;
+}
+
+.right-side h1 {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #2c3e50;
+    margin-bottom: 1rem;
+}
+
+.right-side p {
+    font-size: 1.2rem;
+    color: #555;
+}
+
+/* Responsive design for smaller screens */
+@media (max-width: 768px) {
+    .navbar {
+        flex-direction: column;
+        padding: 1rem;
+    }
+
+    .nav-links {
+        margin-top: 1rem;
+    }
+    
+    .main-content {
+        flex-direction: column;
+        text-align: center;
+        gap: 2rem;
+    }
+
+    .right-side {
+        max-width: 100%;
+    }
+
+    .right-side h1 {
+        font-size: 2rem;
+    }
+}

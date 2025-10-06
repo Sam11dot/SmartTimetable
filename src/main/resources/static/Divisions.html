@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Manage Divisions</title>
+<style>
+body { font-family: 'Poppins', sans-serif; background: linear-gradient(135deg, #e0f7fa, #c0e0fa); margin:0; padding:20px; display:flex; justify-content:center; align-items:flex-start; min-height:100vh; }
+.container { width:100%; max-width:900px; background:#fff; padding:30px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.08); }
+h2 { color:#2c3e50; text-align:center; margin-bottom:25px; font-weight:600; }
+form { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom:30px; background:#f8f9fa; padding:20px; border-radius:8px; border:1px solid #e0e0e0; }
+input, select, button[type="submit"] { padding:12px; border:1px solid #ccc; border-radius:8px; font-size:1rem; }
+button[type="submit"] { cursor:pointer; background:#007bff; color:white; border:none; }
+button[type="submit"]:hover { background:#0056b3; }
+table { width:100%; border-collapse:collapse; margin-top:20px; }
+th, td { border:1px solid #e0e0e0; padding:15px; text-align:left; }
+th { background:#007bff; color:white; }
+td button { background:#dc3545; color:white; border:none; padding:5px 10px; border-radius:5px; cursor:pointer; }
+td button:hover { background:#c82333; }
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Manage Divisions</h2>
+<form id="divisionForm">
+<input type="text" id="divisionName" placeholder="Division Name (A, B, C)" required>
+<select id="yearSelect" required>
+<option value="">Select Year</option>
+<option value="FY">FY</option>
+<option value="SY">SY</option>
+<option value="TY">TY</option>
+<option value="BTECH">BTECH</option>
+</select>
+<button type="submit">Add Division</button>
+</form>
+
+<table>
+<thead>
+<tr><th>ID</th><th>Division</th><th>Year</th><th>Action</th></tr>
+</thead>
+<tbody id="divisionTable"></tbody>
+</table>
+</div>
+
+<script>
+const apiDivisions = "http://localhost:8080/api/divisions";
+
+async function loadDivisions() {
+    const res = await fetch(apiDivisions);
+    const divisions = await res.json();
+    const tbody = document.getElementById("divisionTable");
+    tbody.innerHTML = "";
+    divisions.forEach(d => {
+        tbody.innerHTML += `<tr>
+            <td>${d.id}</td>
+            <td>${d.divisionName}</td>
+            <td>${d.year ? d.year.yearLabel : '-'}</td>
+            <td><button onclick="deleteDivision(${d.id})">Delete</button></td>
+        </tr>`;
+    });
+}
+
+document.getElementById("divisionForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const divisionName = document.getElementById("divisionName").value;
+    const yearLabel = document.getElementById("yearSelect").value;
+    if(!divisionName || !yearLabel){ alert("Enter all fields"); return; }
+
+    const division = { divisionName: divisionName, year: { yearLabel: yearLabel } };
+
+    const res = await fetch(apiDivisions, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(division)
+    });
+    if(!res.ok){ alert("Failed to add division"); return; }
+    alert("Division added!");
+    loadDivisions();
+    e.target.reset();
+});
+
+async function deleteDivision(id){
+    if(!confirm("Delete this division?")) return;
+    const res = await fetch(`${apiDivisions}/${id}`, { method:"DELETE" });
+    if(!res.ok){ alert("Failed to delete"); return; }
+    alert("Division deleted!");
+    loadDivisions();
+}
+
+loadDivisions();
+</script>
+</body>
+</html>
